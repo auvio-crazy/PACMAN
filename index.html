@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pac-Man GitHub Edition</title>
+    <style>
+        body {
+            background-color: #111;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        canvas {
+            border: 5px solid #222;
+            box-shadow: 0 0 20px rgba(0, 0, 255, 0.2);
+        }
+        h1 { margin-bottom: 10px; color: #ff0; }
+        .instructions { margin-top: 15px; color: #aaa; }
+    </style>
+</head>
+<body>
+
+    <h1>PAC-MAN</h1>
+    <canvas id="gameCanvas" width="400" height="400"></canvas>
+    <div class="instructions">Usa le Frecce Direzionali per Muoverti</div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const SIZE = 20;
+        const ROWS = 20;
+        const COLS = 20;
+
+        let score = 0;
+
+        // Mappa semplificata: 1 = Muro, 0 = Puntino, 2 = Vuoto
+        const grid = [
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+            [1,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,1],
+            [1,0,1,1,0,1,1,1,0,1,1,0,1,1,1,0,1,1,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,0,1,1,0,1,0,1,1,1,1,1,1,0,1,0,1,1,0,1],
+            [1,0,0,0,0,1,0,0,0,1,1,0,0,0,1,0,0,0,0,1],
+            [1,1,1,1,0,1,1,1,2,1,1,2,1,1,1,0,1,1,1,1],
+            [2,2,2,1,0,1,2,2,2,2,2,2,2,2,1,0,1,2,2,2],
+            [1,1,1,1,0,1,2,1,1,2,2,1,1,2,1,0,1,1,1,1],
+            [2,2,2,2,0,2,2,1,2,2,2,2,1,2,2,0,2,2,2,2],
+            [1,1,1,1,0,1,2,1,1,1,1,1,1,2,1,0,1,1,1,1],
+            [2,2,2,1,0,1,2,2,2,2,2,2,2,2,1,0,1,2,2,2],
+            [1,1,1,1,0,1,2,1,1,1,1,1,1,2,1,0,1,1,1,1],
+            [1,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,1],
+            [1,0,1,1,0,1,1,1,0,1,1,0,1,1,1,0,1,1,0,1],
+            [1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1],
+            [1,1,0,1,0,1,0,1,1,1,1,1,1,0,1,0,1,0,1,1],
+            [1,0,0,0,0,1,0,0,0,1,1,0,0,0,1,0,0,0,0,1],
+            [1,0,1,1,1,1,1,1,0,1,1,0,1,1,1,1,1,1,0,1],
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ];
+
+        const pacman = {
+            x: 10,
+            y: 15,
+            dirX: 0,
+            dirY: 0,
+            nextDirX: 0,
+            nextDirY: 0,
+            angle: 0
+        };
+
+        function drawMap() {
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (grid[r][c] === 1) {
+                        ctx.fillStyle = 'blue';
+                        ctx.fillRect(c * SIZE, r * SIZE, SIZE, SIZE);
+                    } else if (grid[r][c] === 0) {
+                        ctx.fillStyle = '#ffb8ae';
+                        ctx.beginPath();
+                        ctx.arc(c * SIZE + SIZE/2, r * SIZE + SIZE/2, 2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+        }
+
+        function drawPacman() {
+            ctx.fillStyle = 'yellow';
+            ctx.beginPath();
+            let centerX = pacman.x * SIZE + SIZE/2;
+            let centerY = pacman.y * SIZE + SIZE/2;
+            
+            // Animazione bocca semplice
+            let mouth = Math.abs(Math.sin(Date.now() * 0.01)) * 0.2;
+            
+            ctx.moveTo(centerX, centerY);
+            ctx.arc(centerX, centerY, SIZE/2 - 2, (pacman.angle + mouth) * Math.PI, (pacman.angle + 2 - mouth) * Math.PI);
+            ctx.fill();
+        }
+
+        function update() {
+            // Tenta di cambiare direzione se richiesto
+            if (grid[pacman.y + pacman.nextDirY][pacman.x + pacman.nextDirX] !== 1) {
+                pacman.dirX = pacman.nextDirX;
+                pacman.dirY = pacman.nextDirY;
+                
+                if(pacman.dirX === 1) pacman.angle = 0.2;
+                if(pacman.dirX === -1) pacman.angle = 1.2;
+                if(pacman.dirY === 1) pacman.angle = 0.7;
+                if(pacman.dirY === -1) pacman.angle = 1.7;
+            }
+
+            // Movimento se non c'è un muro
+            if (grid[pacman.y + pacman.dirY][pacman.x + pacman.dirX] !== 1) {
+                pacman.x += pacman.dirX;
+                pacman.y += pacman.dirY;
+            }
+
+            // Mangia puntino
+            if (grid[pacman.y][pacman.x] === 0) {
+                grid[pacman.y][pacman.x] = 2;
+                score += 10;
+            }
+        }
+
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawMap();
+            drawPacman();
+            update();
+            setTimeout(gameLoop, 150);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowUp') { pacman.nextDirX = 0; pacman.nextDirY = -1; }
+            if (e.key === 'ArrowDown') { pacman.nextDirX = 0; pacman.nextDirY = 1; }
+            if (e.key === 'ArrowLeft') { pacman.nextDirX = -1; pacman.nextDirY = 0; }
+            if (e.key === 'ArrowRight') { pacman.nextDirX = 1; pacman.nextDirY = 0; }
+        });
+
+        gameLoop();
+    </script>
+</body>
+</html>
